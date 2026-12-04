@@ -1,0 +1,122 @@
+// Pay-Safe data model.
+//
+// The Prisma schema file was missing from the project, so it is restored here
+// from the fields the application actually reads and writes (auth, ledger,
+// deposit codes, avatars and the chat settings row).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  username     String   @unique
+  displayName  String
+  passwordHash String
+  /// Hue used by the initials avatar so each profile keeps a stable colour.
+  avatarHue    Int      @default(0)
+  isAdmin      Boolean  @default(false)
+  balanceCents Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  avatar       Avatar?
+  sent         Transaction[]   @relation("SentTransactions")
+  received     Transaction[]   @relation("ReceivedTransactions")
+  resolved     Transaction[]   @relation("ResolvedTransactions")
+  createdCodes DepositCode[]   @relation("CreatedCodes")
+  chatUpdates  ChatSettings[]  @relation("ChatUpdates")
+
+  @@index([balanceCents])
+}
+
+model Avatar {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  bytes     Bytes
+  mimeType  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model DepositCode {
+  id          String    @id @default(cuid())
+  code        String    @unique
+  creditCents Int
+  label       String?
+  singleUse   Boolean   @default(false)
+  /// Null means unlimited redemptions.
+  maxUses     Int?
+  uses        Int       @default(0)
+  active      Boolean   @default(true)
+  lastUsedAt  DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  createdById String?
+
+  createdBy    User?         @relation("CreatedCodes", fields: [createdById], references: [id], onDelete: SetNull)
+  transactions Transaction[]
+
+  @@index([active, createdAt])
+}
+
+model Transaction {
+  id         String @id @default(cuid())
+  reference  String @unique
+  /// TRANSFER | DEPOSIT | WITHDRAWAL | WELCOME_BONUS | ADMIN_CREDIT | ADMIN_RESET
+  type       String
+  /// COMPLETED | PENDING | FAILED
+  status     String
+  amountCents Int
+  feeCents   Int    @default(0)
+
+  note               String?
+  destination        String?
+  failureReason      String?
+  senderId           String?
+  recipientId        String?
+  depositCodeId      String?
+  senderBalanceAfterCents    Int?
+  recipientBalanceAfterCents Int?
+  resolvedAt         DateTime?
+  resolvedBy         String?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  sender      User?        @relation("SentTransactions", fields: [senderId], references: [id], onDelete: SetNull)
+  recipient   User?        @relation("ReceivedTransactions", fields: [recipientId], references: [id], onDelete: SetNull)
+  resolver    User?        @relation("ResolvedTransactions", fields: [resolvedBy], references: [id], onDelete: SetNull)
+  depositCode DepositCode? @relation(fields: [depositCodeId], references: [id], onDelete: SetNull)
+
+  @@index([senderId, createdAt])
+  @@index([recipientId, createdAt])
+  @@index([status, type])
+}
+
+model ChatSettings {
+  id               String   @id @default(cuid())
+  enabled          Boolean  @default(false)
+  provider         String   @default("custom")
+  primaryKey       String?
+  secondaryKey     String?
+  customScriptUrl  String?
+  accentColor      String   @default("#f5c518")
+  position         String   @default("right")
+  welcomeMessage   String?
+  fallbackEmail    String?
+  fallbackPhone    String?
+  fallbackWhatsapp String?
+  updatedById      String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  updatedBy User? @relation("ChatUpdates", fields: [updatedById], references: [id], onDelete: SetNull)
+}

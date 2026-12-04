@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Pay-Safe">
+  <!-- Pay-Safe app mark: the two-tone ring around the interlocking P and S of
+       the logo. Drawn as flat geometry (no text) so it stays legible at 16px
+       and matches the logo used on the home screen. -->
+  <rect width="64" height="64" rx="15" fill="#fffdf5" />
+  <path d="M33 5.6a26.4 26.4 0 0 1 0 52.8 26.4 26.4 0 0 1-17.6-6.8" fill="none" stroke="#c9a227" stroke-width="3.6" stroke-linecap="round" />
+  <path d="M15.4 51.3A26.4 26.4 0 0 1 20.8 9.9" fill="none" stroke="#2f6fde" stroke-width="3.6" stroke-linecap="round" />
+  <path d="M25.2 46.4V18.6h7.6a9.5 9.5 0 0 1 0 19h-4.5" fill="none" stroke="#2f6fde" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M44.2 25c-2.3-3.4-10-3.6-10 1.9 0 5.7 10.4 3.4 10.4 9.5 0 5.5-7.7 6.2-11 2.4" fill="none" stroke="#c9a227" stroke-width="4.4" stroke-linecap="round" />
+</svg>
