@@ -17,7 +17,6 @@ import { formatUSD, parseAmountToCents } from "@/lib/money";
 import {
   adminCreditAction,
   adminResetBalanceAction,
-  seedDemoAccountsAction,
 } from "@/server/actions/admin";
 
 const PRESETS = [5000, 25000, 100000, 500000];
@@ -179,34 +178,5 @@ export function UserRowActions({
         </DialogContent>
       </Dialog>
     </div>
-  );
-}
-
-export function SeedDemoAccountsButton() {
-  const router = useRouter();
-  const [busy, setBusy] = useState(false);
-
-  async function seed() {
-    setBusy(true);
-    const result = await seedDemoAccountsAction();
-    setBusy(false);
-    if (result.ok) {
-      toast.success(result.message);
-      router.refresh();
-    } else {
-      toast.error(result.message);
-    }
-  }
-
-  return (
-    <button
-      type="button"
-      onClick={seed}
-      disabled={busy}
-      className="inline-flex items-center gap-2 rounded-xl bg-fm-lime px-3.5 py-2.5 font-display text-[12px] font-semibold text-fm-ink transition-colors hover:bg-fm-lime/85 disabled:opacity-60"
-    >
-      {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Coins className="h-3.5 w-3.5" />}
-      Seed demo profiles
-    </button>
   );
 }

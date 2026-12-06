@@ -5,7 +5,7 @@ import type { ChatConfig } from "@/lib/chat-config";
 
 /**
  * In-app support block. Everything runs through the live-chat provider, so there
- * are no separate email/phone channels to keep in sync.
+ * are no separate email or phone channels to keep in sync.
  */
 export function SupportCard({
   live,

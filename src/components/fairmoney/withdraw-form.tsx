@@ -16,19 +16,29 @@ type Submitted = {
   reference: string;
   amountCents: number;
   feeCents: number;
+  feeReason: string | null;
   totalCents: number;
   destination: string;
   balanceAfterCents: number;
   createdAt: string;
 };
 
-// No fee is added to a withdrawal: the only money that leaves the balance is
-// the amount the user asks for.
+type FeeDisclosure = { feeCents: number; feeReason: string } | null;
+
+// The withdrawal fee is informational only: the only money that leaves the balance is
+// the amount the user asks for, held while the request is reviewed. The fee is shown
+// beside the request and recorded with it for the customer's records.
 
 const fieldClass =
   "mt-3.5 w-full rounded-[18px] border border-border bg-secondary/40 px-4 py-3.5 text-[16px] text-foreground outline-none transition-colors placeholder:text-muted-foreground/40 focus:border-primary/45 focus:bg-card";
 
-export function WithdrawForm({ balanceCents }: { balanceCents: number }) {
+export function WithdrawForm({
+  balanceCents,
+  fee = null,
+}: {
+  balanceCents: number;
+  fee?: FeeDisclosure;
+}) {
   const [amount, setAmount] = useState("");
   const [destinationId, setDestinationId] = useState<string>(WITHDRAWAL_DESTINATIONS[0].id);
   const [accountName, setAccountName] = useState("");
@@ -41,6 +51,9 @@ export function WithdrawForm({ balanceCents }: { balanceCents: number }) {
   const amountCents = parseAmountToCents(amount);
   const totalCents = amountCents ?? 0;
   const overdraft = amountCents !== null && amountCents > balanceCents;
+
+  const feeCents = fee?.feeCents ?? 0;
+  const feeReason = fee?.feeReason ?? "";
   const canSubmit =
     Boolean(amountCents) &&
     !overdraft &&
@@ -72,6 +85,7 @@ export function WithdrawForm({ balanceCents }: { balanceCents: number }) {
       reference: result.reference,
       amountCents: result.amountCents,
       feeCents: result.feeCents,
+      feeReason: result.feeReason ?? (feeReason || null),
       totalCents: result.totalCents,
       destination: result.destination,
       balanceAfterCents: result.balanceAfterCents,
@@ -125,9 +139,17 @@ export function WithdrawForm({ balanceCents }: { balanceCents: number }) {
               <dd className="max-w-[62%] text-right text-white/85">{submitted.destination}</dd>
             </div>
             <div className="flex items-start justify-between gap-4">
-              <dt>Fee</dt>
-              <dd className="fm-numeric text-white/85">No fee</dd>
+              <dt>Withdrawal fee</dt>
+              <dd className="fm-numeric text-white/85">
+                {submitted.feeCents > 0 ? formatUSD(submitted.feeCents) : "No fee"}
+              </dd>
             </div>
+            {submitted.feeReason ? (
+              <div className="flex items-start justify-between gap-4">
+                <dt>Fee reason</dt>
+                <dd className="max-w-[62%] text-right text-white/85">{submitted.feeReason}</dd>
+              </div>
+            ) : null}
             <div className="flex items-start justify-between gap-4">
               <dt>Total debited</dt>
               <dd className="fm-numeric text-white/85">{formatUSD(submitted.totalCents)}</dd>
@@ -182,6 +204,14 @@ export function WithdrawForm({ balanceCents }: { balanceCents: number }) {
           </span>
         </div>
 
+        <p className="mt-3 text-[12.5px] leading-relaxed text-muted-foreground">
+          Withdrawal fee:{" "}
+          <span className="font-semibold text-foreground">
+            {feeCents > 0 ? formatUSD(feeCents) : "No fee"}
+          </span>
+          {feeCents > 0 && feeReason ? ` — ${feeReason}` : ""}
+        </p>
+
         <div className="mt-3.5 flex items-center gap-3 rounded-[18px] border border-border bg-secondary/40 px-4 py-3.5 transition-colors focus-within:border-primary/45 focus-within:bg-card">
           <span className="font-display text-[26px] font-semibold text-muted-foreground">$</span>
           <input
@@ -209,8 +239,13 @@ export function WithdrawForm({ balanceCents }: { balanceCents: number }) {
             </div>
             <div className="flex items-center justify-between gap-4">
               <dt className="text-muted-foreground">Fee</dt>
-              <dd className="fm-numeric text-foreground">No fee</dd>
+              <dd className="fm-numeric text-foreground">
+                {feeCents > 0 ? formatUSD(feeCents) : "No fee"}
+              </dd>
             </div>
+            {feeCents > 0 && feeReason ? (
+              <p className="text-[12px] leading-relaxed text-muted-foreground">{feeReason}</p>
+            ) : null}
             <div className="flex items-center justify-between gap-4 border-t border-border/70 pt-2.5">
               <dt className="font-semibold text-foreground">Total debited</dt>
               <dd className="fm-numeric font-display text-[15px] font-semibold text-foreground">

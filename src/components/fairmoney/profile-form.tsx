@@ -9,6 +9,7 @@ import { Avatar } from "@/components/fairmoney/avatar";
 import { Magnetic } from "@/components/fairmoney/magnetic";
 import { updateProfileAction, uploadAvatarAction } from "@/server/actions/profile";
 
+/** Initial action state for the two forms on this screen. */
 const AVATAR_INITIAL = { error: null, success: null };
 const PROFILE_INITIAL = { error: null, success: null };
 

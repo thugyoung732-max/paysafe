@@ -1,7 +1,6 @@
 import React from 'react';
 
 import type { Metadata, Viewport } from "next";
-import { Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
 
 import { ChatWidget } from "@/components/fairmoney/chat-widget";
 import { ThemeProvider } from "@/components/theme-provider";
@@ -17,25 +16,6 @@ import {
 import { chatConfigFrom, getChatSettingsSafe } from "@/lib/chat";
 
 import "./globals.css";
-
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
-  display: "swap",
-});
-
-const spaceGrotesk = Space_Grotesk({
-  subsets: ["latin"],
-  variable: "--font-space",
-  display: "swap",
-});
-
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500"],
-  variable: "--font-jetbrains",
-  display: "swap",
-});
 
 const TAGLINE = BRAND_TAGLINE;
 const DESCRIPTION = BRAND_DESCRIPTION;
@@ -139,12 +119,10 @@ export default async function RootLayout({
   const chatConfig = chatConfigFrom(chatSettings);
   const chatAccent = chatSettings.accentColor || BRAND_THEME_COLOR;
 
+  // Fonts are system stacks (see globals.css); next/font/google is not used
+  // here because the sandboxed build has no access to the Google Fonts CDN.
   return (
-    <html
-      lang="en"
-      suppressHydrationWarning
-      className={`${inter.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable}`}
-    >
+    <html lang="en" suppressHydrationWarning>
       <body className="min-h-dvh">
         <ThemeProvider
           attribute="class"

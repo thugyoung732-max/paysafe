@@ -6,6 +6,7 @@ import { requireUser } from "@/lib/auth";
 import { saveAvatar, updateProfile } from "@/lib/profiles";
 import { firstIssue, profileSchema } from "@/lib/validation";
 
+/** State shared by the handle/name form and the avatar upload. */
 export type ProfileFormState = { error: string | null; success: string | null };
 
 export async function updateProfileAction(

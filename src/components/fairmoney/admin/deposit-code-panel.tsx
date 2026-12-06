@@ -28,6 +28,7 @@ export type DepositCodeRow = {
   redemptions: number;
 };
 
+/** One-tap credit amounts for a new code, in cents. */
 const PRESETS = [2500, 5000, 25000, 50000];
 
 export function CreateDepositCodeForm() {

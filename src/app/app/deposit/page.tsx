@@ -5,6 +5,7 @@ import { requireUser } from "@/lib/auth";
 
 export const metadata = { title: "Add money — Pay-Safe" };
 
+/** Add funds via a server-verified deposit code. */
 export default async function DepositPage() {
   const user = await requireUser();
 

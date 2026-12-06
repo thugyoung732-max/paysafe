@@ -75,7 +75,7 @@ async function brandFonts(): Promise<BrandFont[] | undefined> {
   return cachedFonts ?? undefined;
 }
 
-const PROOF_POINTS = ["Send to any @handle", "Deposit codes", "Payouts with no fee"];
+const PROOF_POINTS = ["Send to any @handle", "Deposit codes", "Payouts with a flat fee"];
 
 /**
  * The monogram as markup: the same two-tone ring and P/S pairing as the app,

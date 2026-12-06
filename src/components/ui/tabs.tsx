@@ -5,6 +5,7 @@ import * as TabsPrimitive from "@radix-ui/react-tabs"
 
 import { cn } from "@/lib/utils"
 
+// Tabbed interface primitives for switching views (light/dark).
 const Tabs = TabsPrimitive.Root
 
 const TabsList = React.forwardRef<

@@ -20,6 +20,7 @@ type ReceiptData = {
   codeLabel: string | null;
 };
 
+/** Quick-fill amounts, in cents (denomination presets). */
 const QUICK_AMOUNTS = [2500, 5000, 10000, 25000];
 
 export function DepositForm({ balanceCents }: { balanceCents: number }) {

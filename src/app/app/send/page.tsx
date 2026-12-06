@@ -6,6 +6,7 @@ import { getRecentContacts } from "@/lib/queries";
 
 export const metadata = { title: "Send money — Pay-Safe" };
 
+/** Send to a handle. Settles instantly once confirmed. */
 export default async function SendPage({
   searchParams,
 }: {

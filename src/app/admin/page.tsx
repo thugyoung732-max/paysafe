@@ -18,27 +18,27 @@ import {
   DeleteTransactionButton,
 } from "@/components/fairmoney/admin/transaction-actions";
 import { WithdrawalActions } from "@/components/fairmoney/admin/withdrawal-actions";
-import {
-  SeedDemoAccountsButton,
-  UserRowActions,
-} from "@/components/fairmoney/admin/user-row-actions";
+import { WithdrawalFeePanel } from "@/components/fairmoney/admin/withdrawal-fee-panel";
+import { UserRowActions } from "@/components/fairmoney/admin/user-row-actions";
 import { Badge } from "@/components/ui/badge";
 import { logOutAction } from "@/server/actions/auth";
 import { requireAdmin } from "@/lib/auth";
 import { chatIsLive, getChatSettings } from "@/lib/chat";
 import { chatScriptUrl, type ChatProviderId } from "@/lib/chat-config";
 import { formatShortDateTime } from "@/lib/datetime";
-import { DEMO_PASSWORD } from "@/lib/demo-accounts";
 import { formatUSD } from "@/lib/money";
 import {
+  getAdminAccount,
   getAdminOverview,
   getAdminTransactions,
   getAdminUsers,
   getDepositCodes,
   getPendingWithdrawals,
   getTransactionCounts,
+  searchAdminAccounts,
   type AdminTransactionFilter,
 } from "@/lib/queries";
+import { getAccountWithdrawalFee, getWithdrawalFeeSettings } from "@/lib/withdrawal-fee";
 
 export const metadata = { title: "Operations console — Pay-Safe" };
 
@@ -71,7 +71,7 @@ const STATE_COLOR: Record<string, string> = {
 export default async function AdminPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string; q?: string; filter?: string }>;
+  searchParams: Promise<{ tab?: string; q?: string; filter?: string; account?: string }>;
 }) {
   const admin = await requireAdmin();
   const params = await searchParams;
@@ -79,6 +79,7 @@ export default async function AdminPage({
     ? (params.tab as TabId)
     : "overview";
   const query = params.q ?? "";
+  const accountId = params.account ?? "";
   const ledgerFilter: AdminTransactionFilter = LEDGER_FILTERS.some(
     (item) => item.id === params.filter,
   )
@@ -149,7 +150,7 @@ export default async function AdminPage({
         {tab === "overview" ? <OverviewTab query={query} /> : null}
         {tab === "users" ? <UsersTab query={query} /> : null}
         {tab === "codes" ? <CodesTab /> : null}
-        {tab === "withdrawals" ? <WithdrawalsTab /> : null}
+        {tab === "withdrawals" ? <WithdrawalsTab query={query} accountId={accountId} /> : null}
         {tab === "chat" ? <ChatTab /> : null}
         {tab === "ledger" ? <LedgerTab filter={ledgerFilter} query={query} /> : null}
 
@@ -175,13 +176,9 @@ async function OverviewTab({ query }: { query: string }) {
         <div>
           <h1 className="font-display text-[26px] font-semibold leading-tight">Overview</h1>
           <p className="mt-2 max-w-2xl text-[12.5px] leading-relaxed text-white/55">
-            Every profile, balance and movement in one place. Seeded test profiles use the password{" "}
-            <span className="font-mono text-fm-lime">{DEMO_PASSWORD}</span>.
+            Every profile, balance and movement in one place.
             {query ? ` Search is active on the Profiles tab for “${query}”.` : ""}
           </p>
-        </div>
-        <div className="flex flex-wrap gap-2.5">
-          <SeedDemoAccountsButton />
         </div>
       </section>
 
@@ -316,7 +313,7 @@ async function UsersTab({ query }: { query: string }) {
               {users.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="px-5 py-10 text-center text-[12.5px] text-white/45">
-                    No profiles match “{query}”. Try seeding the demo roster from the Overview tab.
+                    No profiles match “{query}”.
                   </td>
                 </tr>
               ) : null}
@@ -439,25 +436,38 @@ async function CodesTab() {
   );
 }
 
-async function WithdrawalsTab() {
-  const [pending, history] = await Promise.all([
+async function WithdrawalsTab({ query, accountId }: { query: string; accountId: string }) {
+  const [pending, history, settings, accounts, selectedAccount, accountFee] = await Promise.all([
     getPendingWithdrawals(),
     getAdminTransactions("withdrawals", 15),
+    getWithdrawalFeeSettings(),
+    searchAdminAccounts(query),
+    getAdminAccount(accountId),
+    getAccountWithdrawalFee(accountId),
   ]);
 
-  const pendingHeldCents = pending.reduce((sum, row) => sum + row.amountCents + row.feeCents, 0);
+  // Only the requested amount is held: the fee is informational and never leaves
+  // the wallet, so it is excluded from the held total.
+  const pendingHeldCents = pending.reduce((sum, row) => sum + row.amountCents, 0);
 
   return (
     <>
       <section>
         <h1 className="font-display text-[26px] font-semibold leading-tight">Withdrawals</h1>
         <p className="mt-2 max-w-2xl text-[12.5px] leading-relaxed text-white/55">
-          Requests hold the exact amount against the user&apos;s balance while they wait, and no fee
-          is charged on a payout. Resolving a request only changes its database status — nothing is
-          ever disbursed to a bank, card or wallet. Failing a request releases the hold back to the
-          user.
+          Requests hold the exact amount against the user&apos;s balance while they wait. A
+          withdrawal fee, if any, is recorded with the request for information and is never deducted
+          from the wallet. Failing a request refunds the requested amount back to the user.
         </p>
       </section>
+
+      <WithdrawalFeePanel
+        settings={settings}
+        accounts={accounts}
+        query={query}
+        selectedAccount={selectedAccount}
+        accountFee={accountFee}
+      />
 
       <div className="overflow-hidden rounded-2xl border border-white/8 bg-[#0e1a16]">
         <div className="flex flex-wrap items-center gap-3 border-b border-white/8 px-5 py-3.5">
@@ -475,6 +485,7 @@ async function WithdrawalsTab() {
                 <th className="px-5 py-3.5 font-medium">User</th>
                 <th className="px-5 py-3.5 font-medium">Destination</th>
                 <th className="px-5 py-3.5 text-right font-medium">Withdrawal</th>
+                <th className="px-5 py-3.5 text-right font-medium">Fee</th>
                 <th className="px-5 py-3.5 text-right font-medium">Held</th>
                 <th className="px-5 py-3.5 font-medium">Requested</th>
                 <th className="px-5 py-3.5 text-right font-medium">Decision</th>
@@ -509,8 +520,16 @@ async function WithdrawalsTab() {
                   <td className="fm-numeric px-5 py-3.5 text-right font-display font-semibold text-white">
                     {formatUSD(row.amountCents)}
                   </td>
+                  <td className="px-5 py-3.5 text-right">
+                    <span className="fm-numeric text-amber-200">
+                      {row.feeCents > 0 ? formatUSD(row.feeCents) : "—"}
+                    </span>
+                    {row.feeCents > 0 && row.feeReason ? (
+                      <span className="block text-[10.5px] text-white/45">{row.feeReason}</span>
+                    ) : null}
+                  </td>
                   <td className="fm-numeric px-5 py-3.5 text-right text-white/70">
-                    {formatUSD(row.amountCents + row.feeCents)}
+                    {formatUSD(row.amountCents)}
                   </td>
                   <td className="px-5 py-3.5 text-white/45">{formatShortDateTime(row.createdAt)}</td>
                   <td className="px-5 py-3.5">
@@ -519,7 +538,7 @@ async function WithdrawalsTab() {
                       <DeleteTransactionButton
                         transactionId={row.id}
                         reference={row.reference}
-                        heldCents={row.amountCents + row.feeCents}
+                        heldCents={row.amountCents}
                       />
                     </div>
                   </td>
@@ -527,7 +546,7 @@ async function WithdrawalsTab() {
               ))}
               {pending.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-5 py-10 text-center text-[12.5px] text-white/45">
+                  <td colSpan={8} className="px-5 py-10 text-center text-[12.5px] text-white/45">
                     No withdrawals waiting on review.
                   </td>
                 </tr>
@@ -672,7 +691,7 @@ function LedgerTable({
               <th className="px-5 py-3.5 font-medium">User</th>
               <th className="px-5 py-3.5 text-right font-medium">Withdrawal</th>
               <th className="px-5 py-3.5 text-right font-medium">Fee</th>
-              <th className="px-5 py-3.5 text-right font-medium">Total</th>
+              <th className="px-5 py-3.5 text-right font-medium">Debited</th>
               <th className="px-5 py-3.5 font-medium">Status</th>
               <th className="px-5 py-3.5 font-medium">When (UTC)</th>
               <th className="px-5 py-3.5 text-right font-medium">Actions</th>
@@ -714,11 +733,16 @@ function LedgerTable({
                 <td className="fm-numeric px-5 py-3.5 text-right font-display font-semibold text-white">
                   {formatUSD(tx.amountCents)}
                 </td>
-                <td className="fm-numeric px-5 py-3.5 text-right text-amber-200">
-                  {tx.feeCents > 0 ? formatUSD(tx.feeCents) : "—"}
+                <td className="px-5 py-3.5 text-right">
+                  <span className="fm-numeric text-amber-200">
+                    {tx.feeCents > 0 ? formatUSD(tx.feeCents) : "—"}
+                  </span>
+                  {tx.feeCents > 0 && tx.feeReason ? (
+                    <span className="block text-[10.5px] text-white/45">{tx.feeReason}</span>
+                  ) : null}
                 </td>
                 <td className="fm-numeric px-5 py-3.5 text-right font-display font-semibold text-white">
-                  {formatUSD(tx.amountCents + tx.feeCents)}
+                  {formatUSD(tx.amountCents)}
                 </td>
                 <td className="px-5 py-3.5">
                   <span
@@ -741,7 +765,7 @@ function LedgerTable({
                     reference={tx.reference}
                     heldCents={
                       tx.type === "WITHDRAWAL" && tx.status === "PENDING"
-                        ? tx.amountCents + tx.feeCents
+                        ? tx.amountCents
                         : 0
                     }
                   />

@@ -1,6 +1,7 @@
 import { cn } from "@/lib/utils"
 import * as React from "react"
 
+// Loading placeholder shimmer block (pulse).
 function Skeleton({
   className,
   ...props

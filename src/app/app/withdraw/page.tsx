@@ -4,11 +4,13 @@ import { Info } from "lucide-react";
 
 import { WithdrawForm } from "@/components/fairmoney/withdraw-form";
 import { requireUser } from "@/lib/auth";
+import { getPublicWithdrawalFee } from "@/lib/withdrawal-fee";
 
 export const metadata = { title: "Withdraw — Pay-Safe" };
 
 export default async function WithdrawPage() {
   const user = await requireUser();
+  const fee = await getPublicWithdrawalFee(user.id);
 
   return (
     <div className="space-y-8">
@@ -19,11 +21,12 @@ export default async function WithdrawPage() {
         </h1>
         <p className="mt-3 text-[13.5px] leading-relaxed text-muted-foreground">
           Choose where the money should go, then confirm. Only the amount you ask for is held from
-          your balance while the request is reviewed — no fees are charged.
+          your balance while the request is reviewed. Any withdrawal fee is shown alongside the
+          request and is never taken out of your wallet.
         </p>
       </header>
 
-      <WithdrawForm balanceCents={user.balanceCents} />
+      <WithdrawForm balanceCents={user.balanceCents} fee={fee} />
 
       <p className="fm-notice border border-border bg-card/70 text-muted-foreground">
         <Info className="mt-0.5 h-4 w-4 shrink-0" />

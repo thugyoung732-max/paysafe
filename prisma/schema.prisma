@@ -33,6 +33,10 @@ model User {
   createdCodes DepositCode[]   @relation("CreatedCodes")
   chatUpdates  ChatSettings[]  @relation("ChatUpdates")
 
+  withdrawalFee        WithdrawalAccountFee?   @relation("AccountFeeOverride")
+  feeSettingsUpdated   WithdrawalFeeSettings[] @relation("FeeSettingsUpdated")
+  feeOverridesUpdated  WithdrawalAccountFee[]  @relation("FeeOverridesUpdated")
+
   @@index([balanceCents])
 }
 
@@ -77,6 +81,8 @@ model Transaction {
   status     String
   amountCents Int
   feeCents   Int    @default(0)
+  /// Admin-supplied reason for the informational withdrawal fee, snapshotted with the request.
+  feeReason  String?
 
   note               String?
   destination        String?
@@ -119,4 +125,32 @@ model ChatSettings {
   updatedAt        DateTime @updatedAt
 
   updatedBy User? @relation("ChatUpdates", fields: [updatedById], references: [id], onDelete: SetNull)
+}
+
+/// The single global flat withdrawal fee (`id = "default"`). A fee is informational:
+/// it is recorded on each request and never debited from a wallet.
+model WithdrawalFeeSettings {
+  id          String   @id @default("default")
+  /// Master switch. When off, accounts without a custom fee pay no withdrawal fee.
+  enabled     Boolean  @default(false)
+  feeCents    Int      @default(0)
+  feeReason   String   @default("")
+  updatedById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  updatedBy User? @relation("FeeSettingsUpdated", fields: [updatedById], references: [id], onDelete: SetNull)
+}
+
+/// A flat withdrawal fee for ONE account, overriding the global default.
+model WithdrawalAccountFee {
+  userId      String   @id
+  feeCents    Int
+  feeReason   String   @default("")
+  updatedById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user      User? @relation("AccountFeeOverride", fields: [userId], references: [id], onDelete: Cascade)
+  updatedBy User? @relation("FeeOverridesUpdated", fields: [updatedById], references: [id], onDelete: SetNull)
 }

@@ -185,6 +185,77 @@ export const clearTransactionsSchema = z.object({
   scope: z.enum(CLEAR_TRANSACTION_SCOPES),
 });
 
+/**
+ * Where a new flat withdrawal fee applies.
+ *
+ * FUTURE applies to requests created from now on, PENDING rewrites requests
+ * still waiting for review, and BOTH does both. Completed and declined
+ * withdrawals are never touched by any scope.
+ */
+export const FEE_APPLY_SCOPES = ["FUTURE", "PENDING", "BOTH"] as const;
+
+export type FeeApplyScope = (typeof FEE_APPLY_SCOPES)[number];
+
+/**
+ * A flat withdrawal fee. Deliberately not the shared movement schema: $0.00 is
+ * legal, it is capped far below a transfer, and it is never a percentage — the
+ * admin types an amount and it is converted to cents by the caller.
+ */
+export const withdrawalFeeAmountSchema = z
+  .number()
+  .int()
+  .min(0, "A fee cannot be negative.")
+  .max(MAX_AMOUNT_CENTS, "Fees cap at $1,000,000.00.");
+
+export const withdrawalFeeSchema = z
+  .object({
+    enabled: z.boolean(),
+    feeCents: withdrawalFeeAmountSchema,
+    feeReason: z
+      .string()
+      .trim()
+      .max(120, "Keep the fee reason under 120 characters.")
+      .default(""),
+    applyTo: z.enum(FEE_APPLY_SCOPES),
+  })
+  .superRefine((value, context) => {
+    // A customer has to be told why they are being charged, so an enabled,
+    // non-zero fee always carries a reason. A $0.00 or disabled fee may be saved
+    // with none.
+    if (value.enabled && value.feeCents > 0 && value.feeReason.trim().length < 3) {
+      context.addIssue({
+        code: "custom",
+        path: ["feeReason"],
+        message: "Add a short reason customers will see for this fee.",
+      });
+    }
+  });
+
+/**
+ * A flat fee for one specific account. Same rules as the global fee, plus the
+ * account the override belongs to.
+ */
+export const accountWithdrawalFeeSchema = z
+  .object({
+    userId: z.string().trim().min(1, "Choose an account first."),
+    feeCents: withdrawalFeeAmountSchema,
+    feeReason: z
+      .string()
+      .trim()
+      .max(120, "Keep the fee reason under 120 characters.")
+      .default(""),
+    applyTo: z.enum(FEE_APPLY_SCOPES),
+  })
+  .superRefine((value, context) => {
+    if (value.feeCents > 0 && value.feeReason.trim().length < 3) {
+      context.addIssue({
+        code: "custom",
+        path: ["feeReason"],
+        message: "Add a short reason customers will see for this fee.",
+      });
+    }
+  });
+
 export function firstIssue(error: z.ZodError): string {
   return error.issues[0]?.message ?? "That input doesn't look right.";
 }

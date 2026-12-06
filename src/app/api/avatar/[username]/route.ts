@@ -3,7 +3,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { getAvatar } from "@/lib/profiles";
 
 /**
- * Serves a stored profile picture. Bytes live in the database (small, already
+ * Serves a stored profile picture. Bytes live in the database (small and already
  * downscaled in the browser) and the URL carries an updatedAt stamp, so the
  * response can be cached hard by the browser and the preview CDN alike.
  */

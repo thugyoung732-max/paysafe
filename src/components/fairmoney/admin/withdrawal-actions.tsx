@@ -8,6 +8,7 @@ import { toast } from "sonner";
 
 import { resolveWithdrawalAction } from "@/server/actions/admin";
 
+/** Approve or decline a pending payout; declining releases the hold. */
 export function WithdrawalActions({
   transactionId,
   reference,

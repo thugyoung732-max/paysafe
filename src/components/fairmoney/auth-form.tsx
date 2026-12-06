@@ -8,6 +8,7 @@ import { useActionState } from "react";
 import { Magnetic } from "@/components/fairmoney/magnetic";
 import { logInAction, signUpAction, type AuthState } from "@/server/actions/auth";
 
+/** No server error on the first paint; the action fills this in on submit. */
 const INITIAL: AuthState = { error: null };
 
 export function AuthForm({ mode }: { mode: "login" | "signup" }) {

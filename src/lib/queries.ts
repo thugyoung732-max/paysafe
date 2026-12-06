@@ -30,6 +30,8 @@ export type ActivityItem = {
   counterparty: PublicProfile | null;
   amountCents: number;
   feeCents: number;
+  /** Admin-supplied reason for the informational withdrawal fee. */
+  feeReason: string | null;
   note: string | null;
   destination: string | null;
   depositCode: string | null;
@@ -112,6 +114,7 @@ export async function getActivity(
       counterparty,
       amountCents: row.amountCents,
       feeCents: row.feeCents,
+      feeReason: row.feeReason,
       note: row.note,
       destination: row.destination,
       depositCode: row.depositCode?.code ?? null,
@@ -265,6 +268,49 @@ export async function getAdminUsers(search?: string) {
   });
 }
 
+/** Light account row for the per-account fee picker. */
+export type AdminAccountOption = {
+  id: string;
+  username: string;
+  displayName: string;
+  email: string;
+  isAdmin: boolean;
+  balanceCents: number;
+};
+
+/** Accounts matching a console search, reusing the Profiles tab ordering. */
+export async function searchAdminAccounts(
+  term = "",
+  limit = 8,
+): Promise<AdminAccountOption[]> {
+  const users = await getAdminUsers(term);
+  return users.slice(0, limit).map((user) => ({
+    id: user.id,
+    username: user.username,
+    displayName: user.displayName,
+    email: user.email,
+    isAdmin: user.isAdmin,
+    balanceCents: user.balanceCents,
+  }));
+}
+
+/** One account, without pulling the whole list, for the selected card. */
+export async function getAdminAccount(userId: string): Promise<AdminAccountOption | null> {
+  if (!userId) return null;
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: {
+      id: true,
+      username: true,
+      displayName: true,
+      email: true,
+      isAdmin: true,
+      balanceCents: true,
+    },
+  });
+  return user;
+}
+
 export type AdminTransactionFilter =
   | "all"
   | "transfers"
@@ -339,7 +385,9 @@ export async function getTransactionCounts() {
     total,
     settled,
     pendingCount: pending._count._all,
-    pendingHeldCents: (pending._sum.amountCents ?? 0) + (pending._sum.feeCents ?? 0),
+    // Only the requested amount is held: the fee is informational and never
+    // leaves a wallet, so it must not inflate the held total.
+    pendingHeldCents: pending._sum.amountCents ?? 0,
   };
 }
 

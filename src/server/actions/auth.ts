@@ -10,6 +10,7 @@ import { firstIssue, logInSchema, normaliseUsername, signUpSchema } from "@/lib/
 
 export type AuthState = { error: string | null };
 
+/** Avatar hue ring used for new profiles, keyed off the handle. */
 const HUES = [156, 172, 142, 196, 214, 262, 24, 340];
 
 function hueForUsername(username: string): number {

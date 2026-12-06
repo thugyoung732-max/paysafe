@@ -19,9 +19,9 @@
   --popover-foreground: 0 0% 9%;
   --primary: 47 92% 53%; /* #F5C518 */
   --primary-foreground: 0 0% 9%; /* dark type sits on gold */
-  --secondary: 46 72% 92%; /* warm sand surface, tint of #EAB308 */
+  --secondary: 46 52% 93%; /* warm sand surface, tint of #EAB308 */
   --secondary-foreground: 0 0% 9%;
-  --muted: 46 60% 94%;
+  --muted: 46 45% 95%;
   --muted-foreground: 0 0% 35%;
   --accent: 47 95% 90%; /* pale gold tint */
   --accent-foreground: 38 92% 19%; /* deep gold type on the tint */
@@ -38,10 +38,11 @@
   --chart-4: 196 62% 38%;
   --chart-5: 356 68% 52%;
 
-  /* Type roles (self-hosted via next/font). */
-  --font-display: var(--font-space), "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
-  --font-body: var(--font-inter), "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-mono: var(--font-jetbrains), "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  /* Type roles (system stacks — Google Fonts download is unavailable in this
+     environment, so these fall back to the platform fonts). */
+  --font-display: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-body: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
 
   /* Brand shorthands. --fm-sand follows the theme; --fm-ink stays a near-black
      neutral by design because it is used for contrast panels in both themes.
@@ -240,23 +241,22 @@
     cursor: not-allowed;
     box-shadow: none;
   }
-  /* Primary action: the gold fill with ink type — the strongest contrast pair
-     available in this palette, so CTAs stay legible without white-on-yellow. */
+  /* Primary action: the flat #F5C518 fill with ink type — the strongest
+     contrast pair in this palette, so CTAs never need white-on-yellow. */
   .fm-btn-primary {
-    background: linear-gradient(180deg, #ffd84d 0%, var(--fm-gold-fill) 58%, #e5b700 100%);
+    background: var(--fm-gold-fill);
     color: #171717;
-    box-shadow: 0 12px 26px -18px rgba(138, 100, 0, 0.7);
   }
   .fm-btn-primary:not(:disabled):hover {
-    background: linear-gradient(180deg, #ffe172 0%, #f8cd2f 55%, var(--fm-gold-bright) 100%);
-    box-shadow: 0 20px 38px -22px rgba(138, 100, 0, 0.85);
+    background: var(--fm-gold-bright);
+    box-shadow: 0 20px 38px -22px rgba(138, 100, 0, 0.5);
   }
   .dark .fm-btn-primary {
-    background: linear-gradient(180deg, #ffd84d 0%, var(--fm-gold-fill) 60%, var(--fm-gold-bright) 100%);
+    background: var(--fm-gold-fill);
     color: #171717;
   }
-  /* Secondary action: the deeper #EAB308 step, same ink type, so the hierarchy
-     reads as two strengths of one brand colour rather than two brands. */
+  /* Secondary action: the deeper #EAB308 step with the same ink type, so the
+     hierarchy reads as two strengths of one brand colour. */
   .fm-btn-accent {
     background: var(--fm-gold-bright);
     color: #171717;
@@ -311,10 +311,10 @@
 
   /* Active tab pill in the bottom navigation — gold with ink type. */
   .fm-nav-pill {
-    background: linear-gradient(180deg, #ffd84d 0%, var(--fm-gold-fill) 70%, var(--fm-gold-bright) 100%);
+    background: var(--fm-gold-fill);
   }
   .dark .fm-nav-pill {
-    background: linear-gradient(180deg, #ffd84d 0%, var(--fm-gold-fill) 70%, var(--fm-gold-bright) 100%);
+    background: var(--fm-gold-fill);
   }
 
 

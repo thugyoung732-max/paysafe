@@ -4,6 +4,7 @@ import type { Prisma } from "@prisma/client";
 import { customAlphabet } from "nanoid";
 
 import { prisma } from "@/lib/prisma";
+import { resolveFeeFrom } from "@/lib/withdrawal-fee";
 
 const newSuffix = customAlphabet("0123456789ABCDEFGHJKMNPQRSTVWXYZ", 10);
 
@@ -381,7 +382,10 @@ export type WithdrawalResult =
       ok: true;
       reference: string;
       amountCents: number;
+      /** Informational flat fee recorded on the request. Never debited. */
       feeCents: number;
+      feeReason: string | null;
+      /** Total withdrawal request — the requested amount, fee excluded. */
       totalCents: number;
       destination: string;
       balanceAfterCents: number;
@@ -431,15 +435,21 @@ export async function requestWithdrawal(params: {
     return { ok: false, code: "UNAUTHENTICATED", message: WITHDRAWAL_MESSAGES.UNAUTHENTICATED };
   }
 
-  // No fee is charged. The hold covers exactly the amount requested and
-  // nothing else, so the balance falls by the payout alone.
-  const feeCents = 0;
+  // The fee is informational: the hold covers exactly the amount requested and
+  // nothing else. The fee is resolved inside the transaction from the stored
+  // settings (account override -> global default), never from the request body.
   const totalCents = amountCents;
 
   try {
     return await withRetry(() =>
       prisma.$transaction(
         async (tx) => {
+          const [feeSettings, feeOverride] = await Promise.all([
+            tx.withdrawalFeeSettings.findUnique({ where: { id: "default" } }),
+            tx.withdrawalAccountFee.findUnique({ where: { userId: sender.id } }),
+          ]);
+          const fee = resolveFeeFrom(feeSettings, feeOverride);
+
           const held = await tx.user.updateMany({
             where: { id: sender.id, balanceCents: { gte: totalCents } },
             data: { balanceCents: { decrement: totalCents } },
@@ -457,7 +467,8 @@ export async function requestWithdrawal(params: {
               type: "WITHDRAWAL",
               status: "PENDING",
               amountCents,
-              feeCents,
+              feeCents: fee.feeCents,
+              feeReason: fee.feeReason || null,
               note,
               destination,
               senderId: sender.id,
@@ -470,7 +481,8 @@ export async function requestWithdrawal(params: {
             ok: true as const,
             reference: ledger.reference,
             amountCents,
-            feeCents,
+            feeCents: fee.feeCents,
+            feeReason: fee.feeReason || null,
             totalCents,
             destination,
             balanceAfterCents: after.balanceCents,
@@ -535,8 +547,9 @@ export async function resolveWithdrawal(params: {
       let balanceAfter: number | null = null;
 
       if (outcome === "FAILED" && row.senderId) {
-        // The hold covered the payout plus its fee, so both are released.
-        const released = row.amountCents + row.feeCents;
+        // The fee is informational, so only the requested amount was held —
+        // and only the requested amount is refunded.
+        const released = row.amountCents;
         const refunded = await tx.user.update({
           where: { id: row.senderId },
           data: { balanceCents: { increment: released } },
@@ -665,7 +678,7 @@ async function releaseWithdrawalHold(
 ): Promise<number> {
   if (row.type !== "WITHDRAWAL" || row.status !== "PENDING" || !row.senderId) return 0;
 
-  const held = row.amountCents + row.feeCents;
+  const held = row.amountCents;
   await tx.user.update({
     where: { id: row.senderId },
     data: { balanceCents: { increment: held } },
@@ -782,7 +795,7 @@ export async function clearTransactions(
       let releasedCents = 0;
       for (const row of rows) {
         if (row.type !== "WITHDRAWAL" || row.status !== "PENDING" || !row.senderId) continue;
-        const held = row.amountCents + row.feeCents;
+        const held = row.amountCents;
         holdsByUser.set(row.senderId, (holdsByUser.get(row.senderId) ?? 0) + held);
         releasedCents += held;
       }

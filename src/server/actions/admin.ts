@@ -3,25 +3,32 @@
 import { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 
-import { hashPassword, requireAdmin } from "@/lib/auth";
-import { DEMO_ACCOUNTS, DEMO_PASSWORD } from "@/lib/demo-accounts";
+import { requireAdmin } from "@/lib/auth";
 import { formatUSD as formatUsd } from "@/lib/money";
 import {
   clearTransactions,
   creditSandboxMoney,
   deleteTransaction,
-  makeReference,
   resetSandboxBalance,
   resolveWithdrawal,
 } from "@/lib/ledger";
 import { prisma } from "@/lib/prisma";
 import {
+  accountWithdrawalFeeSchema,
   adminCodeSchema,
   adminCreditSchema,
   clearTransactionsSchema,
   firstIssue,
+  withdrawalFeeSchema,
+  type FeeApplyScope,
 } from "@/lib/validation";
+import {
+  removeAccountWithdrawalFee,
+  setAccountWithdrawalFee,
+  setGlobalWithdrawalFee,
+} from "@/lib/withdrawal-fee";
 
+/** Each console action reports the outcome the operator sees as a toast. */
 export type AdminActionResult = { ok: boolean; message: string };
 
 function revalidateAdmin(): void {
@@ -241,6 +248,139 @@ export async function resolveWithdrawalAction(input: {
 }
 
 // ---------------------------------------------------------------------------
+// Withdrawal fee
+// ---------------------------------------------------------------------------
+
+const SCOPE_SENTENCE: Record<FeeApplyScope, string> = {
+  FUTURE: "new requests only",
+  PENDING: "pending requests only",
+  BOTH: "pending requests and new requests",
+};
+
+/**
+ * Saves the global flat withdrawal fee and chooses where it applies. Completed
+ * and declined withdrawals are never rewritten by any scope.
+ */
+export async function updateWithdrawalFeeAction(input: {
+  enabled: boolean;
+  feeCents: number;
+  feeReason: string;
+  applyTo: FeeApplyScope;
+}): Promise<AdminActionResult> {
+  const admin = await requireAdmin();
+
+  const parsed = withdrawalFeeSchema.safeParse({
+    enabled: Boolean(input.enabled),
+    feeCents: Math.round(Number(input.feeCents)),
+    feeReason: input.feeReason ?? "",
+    applyTo: input.applyTo,
+  });
+  if (!parsed.success) return { ok: false, message: firstIssue(parsed.error) };
+
+  const { updatedPending } = await setGlobalWithdrawalFee({
+    enabled: parsed.data.enabled,
+    feeCents: parsed.data.feeCents,
+    feeReason: parsed.data.feeReason,
+    applyTo: parsed.data.applyTo,
+    actorId: admin.id,
+  });
+
+  revalidateAdmin();
+
+  const amount = formatUsd(parsed.data.feeCents);
+  const reason = parsed.data.feeReason ? ` — “${parsed.data.feeReason}”` : "";
+  const state = !parsed.data.enabled
+    ? "disabled"
+    : parsed.data.feeCents === 0
+      ? "set to no fee"
+      : `set to ${amount}`;
+
+  const applied =
+    parsed.data.applyTo === "FUTURE"
+      ? ""
+      : parsed.data.applyTo === "PENDING"
+        ? ` ${updatedPending} pending request${updatedPending === 1 ? "" : "s"} updated.`
+        : ` ${updatedPending} pending request${updatedPending === 1 ? "" : "s"} updated as well.`;
+
+  return {
+    ok: true,
+    message: `Withdrawal fee ${state}${reason} for ${SCOPE_SENTENCE[parsed.data.applyTo]}.${applied}`,
+  };
+}
+
+/**
+ * Saves a flat fee for ONE account, scoped to that account only.
+ */
+export async function updateAccountWithdrawalFeeAction(input: {
+  userId: string;
+  feeCents: number;
+  feeReason: string;
+  applyTo: FeeApplyScope;
+}): Promise<AdminActionResult> {
+  const admin = await requireAdmin();
+
+  const parsed = accountWithdrawalFeeSchema.safeParse({
+    userId: input.userId ?? "",
+    feeCents: Math.round(Number(input.feeCents)),
+    feeReason: input.feeReason ?? "",
+    applyTo: input.applyTo,
+  });
+  if (!parsed.success) return { ok: false, message: firstIssue(parsed.error) };
+
+  let result;
+  try {
+    result = await setAccountWithdrawalFee({
+      userId: parsed.data.userId,
+      feeCents: parsed.data.feeCents,
+      feeReason: parsed.data.feeReason,
+      applyTo: parsed.data.applyTo,
+      actorId: admin.id,
+    });
+  } catch (error) {
+    if (error instanceof Error && error.message === "ACCOUNT_NOT_FOUND") {
+      return { ok: false, message: "That account no longer exists. Search for it again." };
+    }
+    throw error;
+  }
+
+  revalidateAdmin();
+
+  const amount = formatUsd(parsed.data.feeCents);
+  const reason = parsed.data.feeReason ? ` — “${parsed.data.feeReason}”` : "";
+
+  const applied =
+    parsed.data.applyTo === "FUTURE"
+      ? ""
+      : parsed.data.applyTo === "PENDING"
+        ? ` ${result.updatedPending} pending request${result.updatedPending === 1 ? "" : "s"} updated.`
+        : ` ${result.updatedPending} pending request${result.updatedPending === 1 ? "" : "s"} updated as well.`;
+
+  return {
+    ok: true,
+    message: `Fee for @${result.username} set to ${amount}${reason} for ${
+      SCOPE_SENTENCE[parsed.data.applyTo]
+    }.${applied} No other account was changed.`,
+  };
+}
+
+/** Removes an account's custom fee so it returns to the global default. */
+export async function removeAccountWithdrawalFeeAction(
+  userId: string,
+): Promise<AdminActionResult> {
+  await requireAdmin();
+
+  const result = await removeAccountWithdrawalFee(userId);
+  if (!result) return { ok: false, message: "That account no longer exists." };
+
+  revalidateAdmin();
+
+  return {
+    ok: true,
+    message: `Removed @${result.username}'s custom fee — they now use the global default.`,
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Ledger maintenance
 // ---------------------------------------------------------------------------
 
@@ -298,67 +438,4 @@ export async function clearTransactionsAction(input: {
   }
 
   return { ok: true, message: `${parts.join(" · ")}.` };
-}
-
-// ---------------------------------------------------------------------------
-// Demo roster
-// ---------------------------------------------------------------------------
-
-/**
- * Creates a small set of demo profiles so transfers and search have realistic
- * counterparts. Explicit admin action only — nothing here runs on signup.
- */
-export async function seedDemoAccountsAction(): Promise<AdminActionResult> {
-  await requireAdmin();
-
-  const passwordHash = await hashPassword(DEMO_PASSWORD);
-  let created = 0;
-
-  for (const account of DEMO_ACCOUNTS) {
-    const exists = await prisma.user.findUnique({
-      where: { username: account.username },
-      select: { id: true },
-    });
-    if (exists) continue;
-
-    try {
-      await prisma.$transaction(async (tx) => {
-        const user = await tx.user.create({
-          data: {
-            email: `${account.username}@demo.fairmoney`,
-            username: account.username,
-            displayName: account.displayName,
-            passwordHash,
-            avatarHue: (account.username.length * 37) % 360,
-            balanceCents: account.balanceCents,
-          },
-          select: { id: true, balanceCents: true },
-        });
-
-        await tx.transaction.create({
-          data: {
-            reference: makeReference("ADJ"),
-            type: "ADMIN_CREDIT",
-            status: "COMPLETED",
-            amountCents: account.balanceCents,
-            note: "Seeded test balance",
-            recipientId: user.id,
-            recipientBalanceAfterCents: user.balanceCents,
-          },
-        });
-      });
-      created += 1;
-    } catch {
-      // A duplicate raced in; nothing to do.
-    }
-  }
-
-  revalidateAdmin();
-
-  return created > 0
-    ? {
-        ok: true,
-        message: `Created ${created} demo profile${created === 1 ? "" : "s"} (password “${DEMO_PASSWORD}”).`,
-      }
-    : { ok: true, message: "Demo profiles already exist — nothing to create." };
 }

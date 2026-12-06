@@ -10,8 +10,8 @@ import { formatUSD } from "@/lib/money";
 import { clearTransactionsAction, deleteTransactionAction } from "@/server/actions/admin";
 
 /**
- * Deletes a single ledger row, behind a two-step confirm. When the row is a
- * pending withdrawal the confirm spells out that its hold goes back to the user.
+ * Deletes a single ledger row behind a two-step confirm. When the row is a
+ * pending withdrawal, the confirm spells out that its hold goes back to the user.
  */
 export function DeleteTransactionButton({
   transactionId,

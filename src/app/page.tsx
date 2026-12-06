@@ -18,7 +18,7 @@ import Link from "next/link";
 
 import { AnimatedAmount } from "@/components/fairmoney/animated-amount";
 import { Avatar } from "@/components/fairmoney/avatar";
-import { BrandLogo, BrandMark } from "@/components/fairmoney/brand";
+import { BrandMark } from "@/components/fairmoney/brand";
 import { Magnetic } from "@/components/fairmoney/magnetic";
 import { Reveal, RevealGroup, RevealItem } from "@/components/fairmoney/reveal";
 import { getCurrentUser } from "@/lib/auth";
@@ -392,9 +392,7 @@ export default async function LandingPage() {
       <footer className="border-t border-black/5 bg-white/70">
         <div className="mx-auto max-w-6xl px-5 py-9 lg:px-8">
           <div className="flex flex-wrap items-center gap-5">
-            <span className="inline-flex rounded-xl bg-white px-2.5 py-2 ring-1 ring-border">
-              <BrandLogo className="h-11 w-auto rounded-none" />
-            </span>
+            <BrandMark />
             <p className="mr-auto font-mono text-[10.5px] uppercase tracking-[0.14em] text-muted-foreground">
               Send · Deposit · Withdraw · Track
             </p>

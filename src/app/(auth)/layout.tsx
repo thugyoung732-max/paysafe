@@ -2,7 +2,7 @@ import React from 'react';
 
 import Link from "next/link";
 
-import { BrandLogo, BrandMark } from "@/components/fairmoney/brand";
+import { BrandMark } from "@/components/fairmoney/brand";
 
 const PROOF = [
   { k: "Instant", v: "Transfers between handles settle the moment you confirm." },
@@ -16,9 +16,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
       <div className="mx-auto grid min-h-dvh w-full max-w-6xl gap-8 px-5 py-8 lg:grid-cols-[1.05fr_1fr] lg:items-center lg:gap-14 lg:px-8">
         <aside className="fm-ambient relative isolate hidden overflow-hidden rounded-[32px] bg-fm-ink p-8 text-white lg:block">
           <div aria-hidden className="fm-grain absolute inset-0 -z-10 opacity-25" />
-          <div className="inline-flex rounded-[20px] bg-white px-4 py-3 shadow-[0_18px_40px_-24px_rgba(0,0,0,0.8)]">
-            <BrandLogo className="h-24 w-auto rounded-none" />
-          </div>
+          <BrandMark tone="light" />
 
           <h2 className="mt-10 font-display text-[34px] font-semibold leading-[1.1] tracking-tight">
             Your wallet, your handle, your money — right from your phone.

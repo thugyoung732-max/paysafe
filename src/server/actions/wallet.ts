@@ -21,6 +21,7 @@ import {
   withdrawalSchema,
 } from "@/lib/validation";
 
+/** Result of looking a handle up before sending money. */
 export type RecipientLookup =
   | {
       status: "found";

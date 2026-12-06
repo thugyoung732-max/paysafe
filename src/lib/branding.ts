@@ -28,5 +28,5 @@ export const LOGO_BLUE = "#2f6fde";
 export const LOGO_GOLD = "#c9a227";
 
 export const TAGLINE = `${APP_NAME} — one ledger for every movement`;
-export const DESCRIPTION = `${APP_NAME} is a digital wallet: send money to any @handle, add funds with a deposit code, request fee-free payouts, and track every movement in one ledger.`;
+export const DESCRIPTION = `${APP_NAME} is a digital wallet: send money to any @handle, add funds with a deposit code, request payouts with a clearly stated fee, and track every movement in one ledger.`;
 export const ALT_TEXT = `${APP_NAME} — a digital wallet with one ledger for every movement`;

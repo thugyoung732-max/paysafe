@@ -5,8 +5,8 @@ import { formatLongDateTime } from "@/lib/datetime";
 import { prisma } from "@/lib/prisma";
 
 /**
- * Audit export: the full ledger as CSV for reconciliation, spreadsheets and
- * offline review. Admin-only, read-only, and bounded to 5,000 rows per export.
+ * Audit export: the full transaction ledger as CSV for reconciliation, spreadsheets and
+ * offline review. Admin-only and read-only, bounded to 5,000 rows per export.
  */
 function csvCell(value: unknown): string {
   if (value === null || value === undefined) return "";
@@ -86,6 +86,7 @@ export async function GET(request: NextRequest) {
         "status",
         "amount_usd",
         "fee_usd",
+        "fee_reason",
         "total_usd",
         "currency",
         "sender_username",
@@ -112,7 +113,9 @@ export async function GET(request: NextRequest) {
           row.status,
           (row.amountCents / 100).toFixed(2),
           (row.feeCents / 100).toFixed(2),
-          ((row.amountCents + row.feeCents) / 100).toFixed(2),
+          row.feeReason ?? "",
+          // The fee is informational, so what left the wallet is the requested amount.
+          (row.amountCents / 100).toFixed(2),
           "USD",
           row.sender?.username ?? "",
           row.sender?.email ?? "",

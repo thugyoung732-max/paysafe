@@ -21,13 +21,6 @@ export default async function LoginPage() {
         Use your email or your @handle to sign in.
       </p>
 
-      <p className="fm-notice mt-5 border border-border bg-white/70 text-muted-foreground">
-        Review credentials — operations console:{" "}
-        <span className="fm-numeric font-mono text-foreground">@ada</span> ·{" "}
-        <span className="fm-numeric font-mono text-foreground">sandbox123</span>. Other test
-        profiles (@mira, @zoe, @adaeze…) use the same password.
-      </p>
-
       <div className="mt-7">
         <AuthForm mode="login" />
       </div>

@@ -1,6 +1,8 @@
 import { PrismaClient } from "@prisma/client";
 
-// Generated from prisma/schema.prisma; reuse one client across development reloads.
+// Generated from prisma/schema.prisma (run `npx prisma generate` after schema
+// changes); the connection string comes from DATABASE_URL in the app env.
+// One client is reused across development reloads.
 
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
 

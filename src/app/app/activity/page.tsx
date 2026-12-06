@@ -9,6 +9,7 @@ import { getActivity, getWalletSummary, type ActivityFilter } from "@/lib/querie
 
 export const metadata = { title: "Activity — Pay-Safe" };
 
+/** Ledger filters offered above the list. */
 const FILTERS: Array<{ id: ActivityFilter; label: string }> = [
   { id: "all", label: "All" },
   { id: "transfers", label: "Transfers" },
