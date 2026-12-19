@@ -30,6 +30,7 @@ export default async function SendPage({
       </header>
 
       <SendFlow
+        isAdmin={user.isAdmin}
         me={{
           username: user.username,
           displayName: user.displayName,
