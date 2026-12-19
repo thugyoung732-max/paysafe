@@ -91,6 +91,14 @@ export async function sendMoneyAction(input: {
 }): Promise<TransferResult> {
   const me = await requireUser();
 
+  if (!me.isAdmin) {
+    return {
+      ok: false,
+      code: "SENDING_DISABLED",
+      message: "Sending is currently unavailable.",
+    };
+  }
+
   const result = await transferFunds({
     senderId: me.id,
     recipientUsername: normaliseUsername(input.recipientUsername ?? ""),
@@ -143,6 +151,7 @@ export async function withdrawAction(input: {
   destinationId: string;
   accountName: string;
   identifier: string;
+  bankName?: string;
 }): Promise<WithdrawalResult> {
   const me = await requireUser();
 
@@ -151,6 +160,7 @@ export async function withdrawAction(input: {
     destinationId: input.destinationId ?? "",
     accountName: input.accountName ?? "",
     identifier: input.identifier ?? "",
+    bankName: input.bankName ?? "",
   });
   if (!parsed.success) {
     return { ok: false, code: "INVALID_DESTINATION", message: firstIssue(parsed.error) };
@@ -162,7 +172,11 @@ export async function withdrawAction(input: {
   }
 
   // The stored destination is assembled server-side, with long numbers masked.
-  const destinationLabel = `${destination.label} · ${parsed.data.accountName.trim()} · ${maskIdentifier(
+  const destinationName =
+    parsed.data.destinationId === "other-bank"
+      ? parsed.data.bankName?.trim()
+      : destination.label;
+  const destinationLabel = `${destinationName || destination.label} · ${parsed.data.accountName.trim()} · ${maskIdentifier(
     parsed.data.identifier,
     destination.kind,
   )}`;
