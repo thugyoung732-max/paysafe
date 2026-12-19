@@ -64,7 +64,8 @@ export type TransferFailureCode =
   | "INSUFFICIENT_FUNDS"
   | "INVALID_AMOUNT"
   | "UNAUTHENTICATED"
-  | "BUSY";
+  | "BUSY"
+  | "SENDING_DISABLED";
 
 export type TransferResult =
   | {
@@ -85,6 +86,7 @@ const TRANSFER_MESSAGES: Record<TransferFailureCode, string> = {
   INVALID_AMOUNT: "Enter an amount above $0.00.",
   UNAUTHENTICATED: "Your session expired. Sign in again to continue.",
   BUSY: "Another transaction is settling right now. Try again in a second.",
+  SENDING_DISABLED: "Sending is currently unavailable.",
 };
 
 function transferFailure(code: TransferFailureCode): TransferResult {
