@@ -228,6 +228,15 @@ export const WITHDRAWAL_DESTINATIONS: WithdrawalDestination[] = [
     needsAccountNumber: true,
     group: "Banks & credit unions",
   },
+  {
+    id: "other-bank",
+    label: "Other bank (enter manually)",
+    kind: "bank",
+    identifierLabel: "Account number",
+    identifierPlaceholder: "Enter account number",
+    needsAccountNumber: true,
+    group: "Banks & credit unions",
+  },
 ];
 
 export const DESTINATION_IDS = WITHDRAWAL_DESTINATIONS.map((item) => item.id);
