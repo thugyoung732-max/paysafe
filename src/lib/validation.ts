@@ -155,6 +155,15 @@ export const withdrawalSchema = z.object({
     .trim()
     .min(3, "Enter the destination details.")
     .max(64, "Keep the destination details under 64 characters."),
+  bankName: z.string().trim().max(80, "Keep the bank name under 80 characters.").optional(),
+}).superRefine((value, context) => {
+  if (value.destinationId === "other-bank" && (value.bankName?.trim().length ?? 0) < 2) {
+    context.addIssue({
+      code: "custom",
+      path: ["bankName"],
+      message: "Enter the bank name.",
+    });
+  }
 });
 
 export const depositCodeSchema = z
