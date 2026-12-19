@@ -40,6 +40,7 @@ type Receipt = {
 };
 
 type SendFlowProps = {
+  isAdmin: boolean;
   me: { username: string; displayName: string; balanceCents: number };
   contacts: Array<{
     username: string;
@@ -52,7 +53,7 @@ type SendFlowProps = {
 
 const QUICK_AMOUNTS = [1000, 2500, 5000, 10000];
 
-export function SendFlow({ me, contacts, initialRecipient }: SendFlowProps) {
+export function SendFlow({ isAdmin, me, contacts, initialRecipient }: SendFlowProps) {
   const router = useRouter();
 
   const [recipient, setRecipient] = useState(initialRecipient ?? "");
@@ -71,6 +72,12 @@ export function SendFlow({ me, contacts, initialRecipient }: SendFlowProps) {
   // Debounced handle lookup: the recipient is confirmed before an amount is even
   // typed, so a transfer can never be sent to nobody.
   useEffect(() => {
+    if (!isAdmin) {
+      setLookup(null);
+      setChecking(false);
+      return;
+    }
+
     const username = normaliseUsername(recipient);
     if (!username) {
       setLookup(null);
@@ -94,7 +101,7 @@ export function SendFlow({ me, contacts, initialRecipient }: SendFlowProps) {
     }, 380);
 
     return () => clearTimeout(timer);
-  }, [recipient]);
+  }, [isAdmin, recipient]);
 
   const recipientReady = lookup?.status === "found";
   const amountValid = amountCents !== null && amountCents <= me.balanceCents;
@@ -146,6 +153,22 @@ export function SendFlow({ me, contacts, initialRecipient }: SendFlowProps) {
 
   if (receipt) {
     return <TransferReceipt receipt={receipt} onAgain={resetFlow} />;
+  }
+
+  if (!isAdmin) {
+    return (
+      <section className="fm-card px-6 py-8 text-center">
+        <span className="mx-auto grid h-14 w-14 place-items-center rounded-full border border-border bg-secondary/60">
+          <Lock className="h-6 w-6 text-muted-foreground" />
+        </span>
+        <h2 className="mt-5 font-display text-xl font-semibold text-foreground">
+          Sending is currently unavailable
+        </h2>
+        <p className="mx-auto mt-2 max-w-sm text-[13px] leading-relaxed text-muted-foreground">
+          Money transfers are currently disabled for ordinary accounts. Please check back later.
+        </p>
+      </section>
+    );
   }
 
   return (
