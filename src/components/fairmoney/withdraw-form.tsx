@@ -41,6 +41,7 @@ export function WithdrawForm({
 }) {
   const [amount, setAmount] = useState("");
   const [destinationId, setDestinationId] = useState<string>(WITHDRAWAL_DESTINATIONS[0].id);
+  const [bankName, setBankName] = useState("");
   const [accountName, setAccountName] = useState("");
   const [identifier, setIdentifier] = useState("");
   const [busy, setBusy] = useState(false);
@@ -59,6 +60,7 @@ export function WithdrawForm({
     !overdraft &&
     accountName.trim().length >= 2 &&
     identifier.trim().length >= 3 &&
+    (destinationId !== "other-bank" || bankName.trim().length >= 2) &&
     !busy;
 
   async function submit() {
@@ -69,6 +71,7 @@ export function WithdrawForm({
     const result = await withdrawAction({
       amountCents,
       destinationId,
+      bankName: destinationId === "other-bank" ? bankName : undefined,
       accountName,
       identifier,
     });
@@ -183,6 +186,7 @@ export function WithdrawForm({
             setAmount("");
             setAccountName("");
             setIdentifier("");
+            setBankName("");
           }}
           className="fm-btn fm-btn-ghost w-full"
         >
@@ -270,7 +274,10 @@ export function WithdrawForm({
         <select
           id="withdraw-destination"
           value={destinationId}
-          onChange={(event) => setDestinationId(event.target.value)}
+          onChange={(event) => {
+            setDestinationId(event.target.value);
+            setBankName("");
+          }}
           className={`fm-field ${fieldClass.replace("mt-3.5 ", "")}`}
         >
           {DESTINATION_GROUPS.map((group) => (
@@ -283,6 +290,21 @@ export function WithdrawForm({
             </optgroup>
           ))}
         </select>
+
+        {destinationId === "other-bank" ? (
+          <>
+            <label htmlFor="withdraw-bank-name" className="fm-label mt-6 block">
+              Bank name
+            </label>
+            <input
+              id="withdraw-bank-name"
+              value={bankName}
+              onChange={(event) => setBankName(event.target.value.slice(0, 80))}
+              placeholder="Enter your bank's name"
+              className={fieldClass}
+            />
+          </>
+        ) : null}
 
         <label htmlFor="account-name" className="fm-label mt-6 block">
           Name on account
