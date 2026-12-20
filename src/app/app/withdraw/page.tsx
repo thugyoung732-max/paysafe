@@ -21,8 +21,8 @@ export default async function WithdrawPage() {
         </h1>
         <p className="mt-3 text-[13.5px] leading-relaxed text-muted-foreground">
           Choose where the money should go, then confirm. Only the amount you ask for is held from
-          your balance while the request is reviewed. Any withdrawal fee is shown alongside the
-          request and is never taken out of your wallet.
+          your balance while the request is reviewed. Your request details will be available after
+          submission.
         </p>
       </header>
 
