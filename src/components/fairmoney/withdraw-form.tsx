@@ -53,7 +53,6 @@ export function WithdrawForm({
   const totalCents = amountCents ?? 0;
   const overdraft = amountCents !== null && amountCents > balanceCents;
 
-  const feeCents = fee?.feeCents ?? 0;
   const feeReason = fee?.feeReason ?? "";
   const canSubmit =
     Boolean(amountCents) &&
@@ -208,14 +207,6 @@ export function WithdrawForm({
           </span>
         </div>
 
-        <p className="mt-3 text-[12.5px] leading-relaxed text-muted-foreground">
-          Withdrawal fee:{" "}
-          <span className="font-semibold text-foreground">
-            {feeCents > 0 ? formatUSD(feeCents) : "No fee"}
-          </span>
-          {feeCents > 0 && feeReason ? ` — ${feeReason}` : ""}
-        </p>
-
         <div className="mt-3.5 flex items-center gap-3 rounded-[18px] border border-border bg-secondary/40 px-4 py-3.5 transition-colors focus-within:border-primary/45 focus-within:bg-card">
           <span className="font-display text-[26px] font-semibold text-muted-foreground">$</span>
           <input
@@ -234,30 +225,6 @@ export function WithdrawForm({
             Max
           </button>
         </div>
-
-        {amountCents ? (
-          <dl className="mt-5 space-y-2.5 rounded-[20px] border border-border bg-secondary/40 px-4 py-4 text-[13px]">
-            <div className="flex items-center justify-between gap-4">
-              <dt className="text-muted-foreground">Withdrawal</dt>
-              <dd className="fm-numeric text-foreground">{formatUSD(amountCents)}</dd>
-            </div>
-            <div className="flex items-center justify-between gap-4">
-              <dt className="text-muted-foreground">Fee</dt>
-              <dd className="fm-numeric text-foreground">
-                {feeCents > 0 ? formatUSD(feeCents) : "No fee"}
-              </dd>
-            </div>
-            {feeCents > 0 && feeReason ? (
-              <p className="text-[12px] leading-relaxed text-muted-foreground">{feeReason}</p>
-            ) : null}
-            <div className="flex items-center justify-between gap-4 border-t border-border/70 pt-2.5">
-              <dt className="font-semibold text-foreground">Total debited</dt>
-              <dd className="fm-numeric font-display text-[15px] font-semibold text-foreground">
-                {formatUSD(totalCents)}
-              </dd>
-            </div>
-          </dl>
-        ) : null}
 
         {overdraft ? (
           <p className="mt-3.5 flex items-center gap-2 text-[12.5px] text-destructive">
